@@ -1,0 +1,118 @@
+# Nightly XTDB upgrade
+#
+# At 00:00 UTC, rolls xtdb-statefulset onto the previous day's
+# ghcr.io/xtdb/xtdb-aws:nightly-YYYYMMDD image. XTDB's nightly build starts at
+# 22:00 UTC Mon-Fri, so on days with no build (or a failed one) the tag is
+# missing and the job does nothing.
+#
+# This patches the live StatefulSet, not the Helm release: `make xtdb-upgrade`
+# asks whether to keep the deployed tag or replace it with helm/values.yaml's.
+#
+# Optional Slack notification on rollout success/failure:
+#   make slack-webhook
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: xtdb-nightly-upgrade
+  namespace: xtdb-deployment
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: xtdb-nightly-upgrade
+  namespace: xtdb-deployment
+rules:
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    resourceNames: ["xtdb-statefulset"]
+    verbs: ["get", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["statefulsets"]
+    verbs: ["list", "watch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: xtdb-nightly-upgrade
+  namespace: xtdb-deployment
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: xtdb-nightly-upgrade
+subjects:
+  - kind: ServiceAccount
+    name: xtdb-nightly-upgrade
+    namespace: xtdb-deployment
+
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: xtdb-nightly-upgrade
+  namespace: xtdb-deployment
+spec:
+  schedule: "0 0 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          serviceAccountName: xtdb-nightly-upgrade
+          restartPolicy: Never
+          containers:
+            - name: upgrade
+              image: alpine/k8s:1.35.11
+              env:
+                - name: SLACK_WEBHOOK_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: slack-webhook
+                      key: webhook-url
+                      optional: true
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  REPO=ghcr.io/xtdb/xtdb-aws
+                  TAG="nightly-$(date -u -d "@$(( $(date +%s) - 86400 ))" +%Y%m%d)"
+
+                  slack() {
+                    [ -n "${SLACK_WEBHOOK_URL:-}" ] || return 0
+                    curl -fsS -X POST -H 'Content-Type: application/json' \
+                      --data "{\"text\": \"$1\"}" "$SLACK_WEBHOOK_URL" || true
+                  }
+
+                  TOKEN=$(curl -fsS "https://ghcr.io/token?scope=repository:xtdb/xtdb-aws:pull" | jq -r .token)
+                  STATUS=$(curl -s -o /dev/null -w '%{http_code}' -I \
+                    -H "Authorization: Bearer $TOKEN" \
+                    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+                    "https://ghcr.io/v2/xtdb/xtdb-aws/manifests/$TAG")
+                  if [ "$STATUS" != "200" ]; then
+                    echo "$REPO:$TAG not found (HTTP $STATUS), skipping."
+                    exit 0
+                  fi
+
+                  CURRENT=$(kubectl get statefulset/xtdb-statefulset \
+                    -o jsonpath='{.spec.template.spec.containers[?(@.name=="xtdb-container")].image}')
+                  if [ "$CURRENT" = "$REPO:$TAG" ]; then
+                    echo "Already on $REPO:$TAG, skipping."
+                    exit 0
+                  fi
+
+                  echo "Rolling xtdb-statefulset from $CURRENT to $REPO:$TAG"
+                  kubectl set image statefulset/xtdb-statefulset "xtdb-container=$REPO:$TAG"
+
+                  if kubectl rollout status statefulset/xtdb-statefulset --timeout=45m; then
+                    READY=$(kubectl get statefulset/xtdb-statefulset -o jsonpath='{.status.readyReplicas}/{.spec.replicas}')
+                    slack ":white_check_mark: XTDB rolled to \`$TAG\` ($READY ready)"
+                  else
+                    slack ":x: XTDB rollout to \`$TAG\` did not complete within 45m"
+                    exit 1
+                  fi

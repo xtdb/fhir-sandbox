@@ -363,6 +363,25 @@ env:
         optional: true
 ```
 
+## Nightly XTDB upgrade (opt-in)
+
+| Command              | Description                                              |
+|----------------------|----------------------------------------------------------|
+| `make nightly-apply` | Install the nightly upgrade CronJob                      |
+| `make nightly-run`   | Trigger the nightly upgrade now as a one-off Job         |
+| `make nightly-delete`| Remove the nightly upgrade CronJob                       |
+
+At 00:00 UTC the CronJob (`nightly-upgrade-cronjob.yaml`) rolls `xtdb-statefulset`
+onto the previous day's `ghcr.io/xtdb/xtdb-aws:nightly-YYYYMMDD` and waits for the
+rollout to finish. XTDB builds nightlies Mon–Fri only, so when the tag is missing
+the job does nothing.
+
+It patches the live StatefulSet, not the Helm release, so the deployed tag drifts
+ahead of `helm/values.yaml`; `make xtdb-upgrade` asks whether to keep it.
+
+It posts the result to Slack if the `slack-webhook` Secret exists (see
+[Slack notifications](#slack-notifications)); without it the job runs silently.
+
 ## Ingestion benchmarks (Java JDBC vs Node.js Postgres.js)
 
 Compares client-side batching vs sequential inserts, grouped into XTDB

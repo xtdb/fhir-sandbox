@@ -47,7 +47,7 @@ CURRENT_ENV := $(shell cat .current-env 2>/dev/null)
         log-dep log-logs log-stat log-teardown \
         chaos-install chaos-teardown chaos-apply chaos-delete chaos-status \
         chaos-pg-apply chaos-pg-delete \
-        slack-webhook \
+        slack-webhook nightly-apply nightly-run nightly-delete \
         scale-down scale-up
 
 # Show help/all commands
@@ -154,6 +154,11 @@ help:
 	@echo ""
 	@echo "Slack notifications:"
 	@echo "  make slack-webhook  - Store a Slack incoming-webhook URL in the slack-webhook Secret"
+	@echo ""
+	@echo "Nightly XTDB upgrade (00:00 UTC, rolls onto nightly-YYYYMMDD):"
+	@echo "  make nightly-apply  - Install the nightly upgrade CronJob"
+	@echo "  make nightly-run    - Trigger the nightly upgrade now as a one-off Job"
+	@echo "  make nightly-delete - Remove the nightly upgrade CronJob"
 	@echo ""
 	@echo "Ingestion benchmark (Java JDBC vs Node.js Postgres.js):"
 	@echo "  make bench-java-build/push/run/logs/teardown"
@@ -1063,6 +1068,19 @@ slack-webhook:
 	if [ -z "$$URL" ]; then echo "No webhook URL given."; exit 1; fi; \
 	kubectl create secret generic slack-webhook -n $(NAMESPACE) \
 		--from-literal=webhook-url="$$URL" --dry-run=client -o yaml | kubectl apply -f -
+
+# ===========================================
+# Nightly XTDB upgrade
+# ===========================================
+
+nightly-apply:
+	kubectl apply -f nightly-upgrade-cronjob.yaml
+
+nightly-run:
+	kubectl create job -n $(NAMESPACE) --from=cronjob/xtdb-nightly-upgrade xtdb-nightly-upgrade-manual-$$(date +%s)
+
+nightly-delete:
+	kubectl delete -f nightly-upgrade-cronjob.yaml 2>/dev/null || true
 
 # ===========================================
 # Ingestion benchmarks (Java JDBC vs Node.js Postgres.js)
