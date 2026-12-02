@@ -47,6 +47,7 @@ CURRENT_ENV := $(shell cat .current-env 2>/dev/null)
         log-dep log-logs log-stat log-teardown \
         chaos-install chaos-teardown chaos-apply chaos-delete chaos-status \
         chaos-pg-apply chaos-pg-delete \
+        slack-webhook \
         scale-down scale-up
 
 # Show help/all commands
@@ -150,6 +151,9 @@ help:
 	@echo "  make chaos-pg-delete- Remove the Postgres pod-kill experiment"
 	@echo "  make chaos-status   - Show Chaos Mesh pods and active experiments"
 	@echo "  make chaos-teardown - Uninstall Chaos Mesh entirely"
+	@echo ""
+	@echo "Slack notifications:"
+	@echo "  make slack-webhook  - Store a Slack incoming-webhook URL in the slack-webhook Secret"
 	@echo ""
 	@echo "Ingestion benchmark (Java JDBC vs Node.js Postgres.js):"
 	@echo "  make bench-java-build/push/run/logs/teardown"
@@ -1046,6 +1050,19 @@ chaos-status:
 chaos-teardown:
 	helm uninstall chaos-mesh --namespace $(CHAOS_NAMESPACE) || true
 	kubectl delete namespace $(CHAOS_NAMESPACE) 2>/dev/null || true
+
+# ===========================================
+# Slack notifications
+# Shared incoming-webhook URL, read by anything that posts to Slack
+# from Secret slack-webhook, key webhook-url.
+# ===========================================
+
+slack-webhook:
+	@URL="$(SLACK_WEBHOOK_URL)"; \
+	if [ -z "$$URL" ]; then read -p "Slack webhook URL: " URL; fi; \
+	if [ -z "$$URL" ]; then echo "No webhook URL given."; exit 1; fi; \
+	kubectl create secret generic slack-webhook -n $(NAMESPACE) \
+		--from-literal=webhook-url="$$URL" --dry-run=client -o yaml | kubectl apply -f -
 
 # ===========================================
 # Ingestion benchmarks (Java JDBC vs Node.js Postgres.js)

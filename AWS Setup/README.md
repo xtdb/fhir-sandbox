@@ -344,6 +344,25 @@ Cross-check what was applied with
 | `make chaos-status`  | Show Chaos Mesh pods and active experiments |
 | `make chaos-teardown`| Uninstall Chaos Mesh entirely            |
 
+## Slack notifications
+
+| Command              | Description                                              |
+|----------------------|----------------------------------------------------------|
+| `make slack-webhook` | Store a Slack incoming-webhook URL (prompts, or pass `SLACK_WEBHOOK_URL=...`) |
+
+The URL goes in the `slack-webhook` Secret (key `webhook-url`) in `xtdb-deployment`.
+Anything that posts to Slack reads it from there, e.g. as an env var:
+
+```yaml
+env:
+  - name: SLACK_WEBHOOK_URL
+    valueFrom:
+      secretKeyRef:
+        name: slack-webhook
+        key: webhook-url
+        optional: true
+```
+
 ## Ingestion benchmarks (Java JDBC vs Node.js Postgres.js)
 
 Compares client-side batching vs sequential inserts, grouped into XTDB
