@@ -85,7 +85,7 @@ aws eks update-kubeconfig --name xtdb-cluster --region eu-west-1 --profile dan
 | `make xtdb-build`  | Build the `xtdb-aws` Docker image via Gradle               |
 | `make xtdb-push`   | Build and push the `xtdb-aws` image to ECR                 |
 | `make xtdb-setup`  | Full deployment (build + push + deploy + rollout restart)  |
-| `make xtdb-upgrade`| Helm upgrade an existing `xtdb-aws` release (no install)   |
+| `make xtdb-upgrade`| Helm upgrade an existing `xtdb-aws` release (no install); if the deployed image tag differs from `helm/values.yaml`, asks whether to keep it |
 | `make xtdb-logs`   | Tail logs for a chosen `xtdb-statefulset` member           |
 
 ## PostgreSQL (single-instance Bitnami chart)

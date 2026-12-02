@@ -392,13 +392,23 @@ xtdb-upgrade:
 		ENV=$(CURRENT_ENV); \
 		echo "Using current environment: $$ENV"; \
 	fi; \
-	echo "Upgrading XTDB with Helm ($$ENV)..."; \
+	LIVE_TAG=$$(kubectl get statefulset xtdb-statefulset -n $(NAMESPACE) \
+		-o jsonpath='{.spec.template.spec.containers[?(@.name=="xtdb-container")].image}' 2>/dev/null | sed 's/.*://'); \
+	VALUES_TAG=$$(grep -m1 '^  tag:' helm/values.yaml | awk '{print $$2}'); \
+	TAG=$$VALUES_TAG; \
+	if [ -n "$$LIVE_TAG" ] && [ "$$LIVE_TAG" != "$$VALUES_TAG" ]; then \
+		echo "Current deployed tag is $$LIVE_TAG (helm/values.yaml has $$VALUES_TAG)."; \
+		read -p "Keep $$LIVE_TAG? (n replaces it with $$VALUES_TAG) [y/n] (default y): " choice; \
+		if [ "$$choice" = "n" ] || [ "$$choice" = "N" ]; then TAG=$$VALUES_TAG; else TAG=$$LIVE_TAG; fi; \
+	fi; \
+	echo "Upgrading XTDB with Helm ($$ENV, image tag $$TAG)..."; \
 	helm upgrade xtdb-aws ./helm \
 		--namespace $(NAMESPACE) \
 		-f helm/values.yaml \
 		-f helm/values-$$ENV.yaml \
 		--set xtdbConfig.serviceAccount="$(SERVICE_ACCOUNT)" \
-		--set xtdbConfig.s3Bucket="$(S3_BUCKET)"
+		--set xtdbConfig.s3Bucket="$(S3_BUCKET)" \
+		--set image.tag="$$TAG"
 
 prom:
 	@echo "Adding Prometheus Helm repo..."
