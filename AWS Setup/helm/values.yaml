@@ -1,7 +1,7 @@
 # Base configuration (production defaults)
 # For dev/lighter resources: helm upgrade xtdb ./helm -f values.yaml -f values-dev.yaml
 
-nodeCount: 3  # Dev: use 1 node via values-dev.yaml
+nodeCount: 2  # Dev: use 1 node via values-dev.yaml
 
 image:
   repository: ghcr.io/xtdb/xtdb-aws

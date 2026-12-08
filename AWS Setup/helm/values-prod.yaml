@@ -1,7 +1,7 @@
 # Production environment overrides
 # Usage: helm upgrade xtdb ./helm -f values.yaml -f values-prod.yaml
 
-nodeCount: 3
+nodeCount: 2
 
 xtdbConfig:
   jdkOptions: >-

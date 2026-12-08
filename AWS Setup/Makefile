@@ -57,7 +57,7 @@ help:
 	@echo "  make setup          - Full setup inc. terraform (prompts for dev/prod)"
 	@echo "  make teardown       - Delete the namespace (removes all resources)"
 	@echo "  make scale-down     - Scale XTDB nodes, generator, and guardrails to zero"
-	@echo "  make scale-up       - Scale XTDB nodes to 3, generator and guardrails to 1"
+	@echo "  make scale-up       - Scale XTDB nodes to 2, generator and guardrails to 1"
 	@echo "  make con            - Port-forward and connect to XTDB via psql"
 	@echo "  make pods           - Show pods in the namespace"
 	@echo "  make xtdb-health    - Call /healthz/started and /healthz/alive on each xtdb-statefulset pod"
@@ -1001,10 +1001,10 @@ log-teardown:
 	     -e 's|AWS_REGION_PLACEHOLDER|$(LOG_REGION)|g' \
 	     cwagent-operator-rendered.yaml | kubectl delete -f - || true
 
-# Scale XTDB nodes to 3, generator and guardrails to 1
+# Scale XTDB nodes to 2, generator and guardrails to 1
 scale-up:
-	@echo "Scaling XTDB statefulset to 3..."
-	@kubectl scale statefulset xtdb-statefulset --replicas=3 -n $(NAMESPACE)
+	@echo "Scaling XTDB statefulset to 2..."
+	@kubectl scale statefulset xtdb-statefulset --replicas=2 -n $(NAMESPACE)
 	@echo "Scaling generator to 1..."
 	@kubectl scale deployment xtdb-fhir-generator --replicas=1 -n $(NAMESPACE) || true
 	@echo "Scaling guardrails to 1..."

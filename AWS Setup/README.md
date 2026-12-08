@@ -58,7 +58,7 @@ aws eks update-kubeconfig --name xtdb-cluster --region eu-west-1 --profile dan
 | `make setup`     | Full setup inc. terraform (prompts for dev/prod)                  |
 | `make teardown`  | Delete the namespace (removes all resources, empties S3 bucket)    |
 | `make scale-down`| Scale XTDB nodes, generator, and guardrails to zero               |
-| `make scale-up`  | Scale XTDB nodes to 3, generator and guardrails to 1              |
+| `make scale-up`  | Scale XTDB nodes to 2, generator and guardrails to 1              |
 | `make con`       | Port-forward and connect to XTDB via `psql`                       |
 | `make pods`      | Show pods in the namespace                                        |
 | `make bucket`    | Show S3 bucket size (object count and GB)                         |
