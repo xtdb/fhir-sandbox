@@ -69,6 +69,11 @@ spec:
           containers:
             - name: upgrade
               image: alpine/k8s:1.35.11
+              resources:
+                requests:
+                  cpu: "50m"
+                  memory: "64Mi"
+                  ephemeral-storage: "100Mi"
               env:
                 - name: SLACK_WEBHOOK_URL
                   valueFrom:
