@@ -66,6 +66,15 @@ spec:
         spec:
           serviceAccountName: xtdb-nightly-upgrade
           restartPolicy: Never
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    labelSelector:
+                      matchLabels:
+                        app: xtdb-statefulset
+                    topologyKey: kubernetes.io/hostname
           containers:
             - name: upgrade
               image: alpine/k8s:1.35.11
