@@ -19,7 +19,7 @@ xtdbConfig:
 #  jdkOptions: "-Xmx3G -Xms3G -XX:MaxDirectMemorySize=3G -XX:MaxMetaspaceSize=500m -Dio.netty.maxDirectMemory=1073741824 -Dclojure.server.repl=\"{:port 7888 :accept clojure.core.server/repl}\""
 
   localDiskCache:
-    sizeLimit: "35Gi"
+    sizeLimit: "24Gi"
 
   env:
     XTDB_LOG_FORMAT: json

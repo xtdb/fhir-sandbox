@@ -21,11 +21,11 @@ resources:
   limits:
     cpu: "1000m"
     memory: "8G"
-    ephemeral-storage: 40Gi
+    ephemeral-storage: 26Gi
   requests:
     cpu: "750m"
     memory: "8G"
-    ephemeral-storage: 40Gi
+    ephemeral-storage: 26Gi
 
 podSecurityContext:
   runAsUser: 20000
@@ -106,7 +106,7 @@ xtdbConfig:
 
     diskCache:
       path: /var/lib/xtdb/buffers/disk-cache
-      maxSizeBytes: 30064771072  # 28 GiB (leave headroom below 35 GiB EmptyDir limit)
+      maxSizeBytes: 21474836480  # 20 GiB (leave headroom below 24 GiB EmptyDir limit)
 
     healthz:
       host: '*'
@@ -125,7 +125,7 @@ xtdbConfig:
   # Volume size settings for XTDB Local Disk Cache (uses ephemeral storage)
   # Dev: use values-dev.yaml for smaller cache (5Gi)
   localDiskCache:
-    sizeLimit: "35Gi"
+    sizeLimit: "24Gi"
 
   # Extra Env:
   env:
